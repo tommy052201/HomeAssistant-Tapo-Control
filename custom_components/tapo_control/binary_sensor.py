@@ -21,7 +21,9 @@ from homeassistant.const import (
     EVENT_HOMEASSISTANT_STOP,
 )
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util.enum import try_parse_enum
 from .const import (
     BRAND,
@@ -213,9 +215,9 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
     is_child_device = bool(entry.get("isChild"))
     device_ip = config_entry.data.get(CONF_IP_ADDRESS)
 
-    hass.data[DOMAIN][config_entry.entry_id]["eventsListener"] = EventsListener(
-        async_add_entities, hass, config_entry
-    )
+    events_listener = EventsListener(async_add_entities, hass, config_entry)
+    hass.data[DOMAIN][config_entry.entry_id]["eventsListener"] = events_listener
+    events_listener.restoreBinarySensors()
 
     binarySensors = []
 
@@ -342,8 +344,46 @@ class TapoNoiseBinarySensor(TapoBinarySensorEntity):
 class EventsListener:
     def __init__(self, async_add_entities, hass, config_entry):
         LOGGER.debug("EventsListener init")
+        self.hass = hass
+        self.config_entry = config_entry
         self.metaData = hass.data[DOMAIN][config_entry.entry_id]
         self.async_add_entities = async_add_entities
+        self.entities: dict[str, TapoMotionSensor] = {}
+        self._listener_added = False
+
+    def restoreBinarySensors(self):
+        """Re-create event sensors known from the entity registry.
+
+        Event entities are otherwise only created once the camera sends the
+        first event, so after a restart or reload they would show as "no longer
+        provided by the integration" until the next detection.
+        """
+        events = self.metaData.get("events")
+        camData = self.metaData.get("camData")
+        if not events or not camData:
+            LOGGER.debug("restoreBinarySensors - events or camData not ready")
+            return
+        name = self.metaData["name"]
+        ent_reg = er.async_get(self.hass)
+        restored = []
+        for reg_entry in er.async_entries_for_config_entry(
+            ent_reg, self.config_entry.entry_id
+        ):
+            # Event uids are the ones built by the ONVIF event manager.
+            if (
+                reg_entry.domain != "binary_sensor"
+                or "tns1:" not in reg_entry.unique_id
+                or reg_entry.unique_id in self.entities
+            ):
+                continue
+            sensor = TapoMotionSensor(
+                reg_entry.unique_id, events, name, camData, reg_entry=reg_entry
+            )
+            self.entities[reg_entry.unique_id] = sensor
+            restored.append(sensor)
+        if restored:
+            LOGGER.debug("Restoring %s event binary sensors", len(restored))
+            self.async_add_entities(restored)
 
     def createBinarySensor(self):
         LOGGER.debug("Creating binary sensor entity.")
@@ -351,13 +391,17 @@ class EventsListener:
         events = self.metaData["events"]
         name = self.metaData["name"]
         camData = self.metaData["camData"]
-        entities = {}
+        # Events may only be available now, after the platform was set up.
+        self.restoreBinarySensors()
+        entities = self.entities
         if camData:
-            entities = {
+            new_entities = {
                 event.uid: TapoMotionSensor(event.uid, events, name, camData)
                 for event in events.get_platform("binary_sensor")
+                if event.uid not in entities
             }
-            self.async_add_entities(entities.values())
+            entities.update(new_entities)
+            self.async_add_entities(new_entities.values())
         uids_by_platform = events.get_uids_by_platform("binary_sensor")
 
         @callback
@@ -383,8 +427,8 @@ class EventsListener:
         events.async_add_listener(async_check_entities)
 
 
-class TapoMotionSensor(BinarySensorEntity):
-    def __init__(self, uid, events, name, camData):
+class TapoMotionSensor(RestoreEntity, BinarySensorEntity):
+    def __init__(self, uid, events, name, camData, reg_entry=None):
         LOGGER.debug("TapoMotionSensor - init - start")
         self._attr_unique_id = uid
         self._name = name
@@ -393,6 +437,19 @@ class TapoMotionSensor(BinarySensorEntity):
         self.uid = uid
         self.events = events
         event = events.get_uid(uid)
+
+        if event is None and reg_entry is not None:
+            # Restored from the entity registry, the camera has not sent the
+            # event yet.
+            self._attr_device_class = try_parse_enum(
+                BinarySensorDeviceClass, reg_entry.original_device_class
+            )
+            self._attr_entity_category = reg_entry.entity_category
+            self._attr_name = reg_entry.name or reg_entry.original_name
+            self._attr_is_on = False
+            self._attr_enabled = True
+            BinarySensorEntity.__init__(self)
+            return
 
         self._attr_device_class = try_parse_enum(
             BinarySensorDeviceClass, event.device_class
@@ -451,3 +508,8 @@ class TapoMotionSensor(BinarySensorEntity):
 
     async def async_added_to_hass(self):
         self.async_on_remove(self.events.async_add_listener(self.async_write_ha_state))
+        if (
+            self.events.get_uid(self._attr_unique_id) is None
+            and (last_state := await self.async_get_last_state()) is not None
+        ):
+            self._attr_is_on = last_state.state == STATE_ON
