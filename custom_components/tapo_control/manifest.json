@@ -6,7 +6,7 @@
   "codeowners": [
     "@tommy052201"
   ],
-  "version": "7.4.2",
+  "version": "7.4.3",
   "requirements": [
     "pytapo==3.4.43",
     "python-kasa[speedups]>=0.10.2"
