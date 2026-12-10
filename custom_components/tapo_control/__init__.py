@@ -780,7 +780,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
             # motion detection retries
             if motionSensor or enableTimeSync:
                 LOGGER.debug("Motion sensor or time sync is enabled.")
-                if (
+                onvifStartupRunning = hass.data[DOMAIN][entry.entry_id].get(
+                    "onvifStartupRunning", False
+                )
+                if onvifStartupRunning:
+                    LOGGER.debug("ONVIF startup still running, skipping retry.")
+                elif (
                     not hass.data[DOMAIN][entry.entry_id]["isChild"]
                     and not hass.data[DOMAIN][entry.entry_id]["isParent"]
                 ):
@@ -827,7 +832,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                     )
 
                 if (
-                    hass.data[DOMAIN][entry.entry_id]["onvifManagement"]
+                    not onvifStartupRunning
+                    and hass.data[DOMAIN][entry.entry_id]["onvifManagement"]
                     and enableTimeSync
                 ):
                     if (
@@ -1072,6 +1078,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
             "eventsDevice": False,
             "onvifManagement": False,
             "eventsSetup": False,
+            "onvifStartupRunning": False,
             "events": False,
             "eventsListener": False,
             "entities": [],
@@ -1193,33 +1200,38 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                         )
                 else:
                     LOGGER.debug("No child devices found.")
+        # All platforms in one call (HA sets them up concurrently), alongside
+        # getTimeCorrection which does not depend on any entity.
+        platforms = [
+            "switch",
+            "button",
+            "light",
+            "media_player",
+            "number",
+            "select",
+            "siren",
+            "update",
+            "binary_sensor",
+            "sensor",
+        ]
         if tapoController.isKLAP is False or any(custom_stream_links.values()):
-            LOGGER.debug("Setting up camera entities.")
-            await hass.async_create_task(
-                hass.config_entries.async_forward_entry_setups(entry, ["camera"])
-            )
+            platforms.insert(0, "camera")
 
         LOGGER.debug("Setting up entities.")
-        await hass.async_create_task(
-            hass.config_entries.async_forward_entry_setups(
-                entry,
-                [
-                    "switch",
-                    "button",
-                    "light",
-                    "media_player",
-                    "number",
-                    "select",
-                    "siren",
-                    "update",
-                    "binary_sensor",
-                    "sensor",
-                ],
-            )
+        setupResults = await asyncio.gather(
+            hass.async_add_executor_job(tapoController.getTimeCorrection),
+            hass.config_entries.async_forward_entry_setups(entry, platforms),
+            return_exceptions=True,
         )
+        for setupResult in setupResults:
+            if isinstance(setupResult, BaseException):
+                raise setupResult
+        timeCorrection = setupResults[0]
         LOGGER.debug("Entities set up.")
 
-        # Needs to execute AFTER binary_sensor creation!
+        # ONVIF is slow (several sequential SOAP calls) and optional, so it runs in
+        # the background instead of delaying the setup. Needs to execute AFTER
+        # binary_sensor creation! A failure is retried during camera updates.
         LOGGER.debug(
             "ONVIF startup for %s: KLAP=%s, standalone=%s, motion=%s, time_sync=%s.",
             host,
@@ -1228,41 +1240,59 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
             motionSensor,
             enableTimeSync,
         )
+
+        async def startOnvif():
+            try:
+                onvifDevice = await initOnvifEvents(hass, host, username, password)
+                if onvifDevice:
+                    hass.data[DOMAIN][entry.entry_id]["eventsDevice"] = onvifDevice[
+                        "device"
+                    ]
+                    hass.data[DOMAIN][entry.entry_id]["onvifManagement"] = onvifDevice[
+                        "device_mgmt"
+                    ]
+                    if motionSensor:
+                        LOGGER.debug("Setting up motion sensor for the first time.")
+                        await setupOnvif(hass, entry)
+                    else:
+                        debugMsg = "Motion sensor is disabled."
+                        if len(username) == 0 or len(password) == 0:
+                            debugMsg += (
+                                " This is because RTSP username or password is empty."
+                            )
+                        LOGGER.debug(debugMsg)
+                    if enableTimeSync:
+                        try:
+                            await syncTime(hass, entry.entry_id)
+                        except Exception as e:
+                            handleTimeSyncError(e)
+                else:
+                    LOGGER.debug(
+                        "ONVIF initialization failed for %s:2020. "
+                        "ONVIF will be retried during camera updates.",
+                        host,
+                    )
+            except Exception as err:
+                LOGGER.error(
+                    "ONVIF startup failed for %s: %s. It will be retried during camera updates.",
+                    host,
+                    err,
+                )
+            finally:
+                entryData = hass.data.get(DOMAIN, {}).get(entry.entry_id)
+                if entryData is not None:
+                    entryData["onvifStartupRunning"] = False
+
         if (
             tapoController.isKLAP is False
             and camData["childDevices"] in (None, False)
             and (motionSensor or enableTimeSync)
         ):
-            onvifDevice = await initOnvifEvents(hass, host, username, password)
-            if onvifDevice:
-                hass.data[DOMAIN][entry.entry_id]["eventsDevice"] = onvifDevice["device"]
-                hass.data[DOMAIN][entry.entry_id]["onvifManagement"] = onvifDevice[
-                    "device_mgmt"
-                ]
-                if motionSensor:
-                    LOGGER.debug("Setting up motion sensor for the first time.")
-                    await setupOnvif(hass, entry)
-                else:
-                    debugMsg = "Motion sensor is disabled."
-                    if len(username) == 0 or len(password) == 0:
-                        debugMsg += " This is because RTSP username or password is empty."
-                    LOGGER.debug(debugMsg)
-                if enableTimeSync:
-                    try:
-                        await syncTime(hass, entry.entry_id)
-                    except Exception as e:
-                        handleTimeSyncError(e)
-            else:
-                LOGGER.debug(
-                    "ONVIF initialization failed for %s:2020. Continuing setup; "
-                    "ONVIF will be retried during camera updates.",
-                    host,
-                )
+            # Tells async_update_data not to start a concurrent ONVIF connection.
+            hass.data[DOMAIN][entry.entry_id]["onvifStartupRunning"] = True
+            entry.async_create_background_task(hass, startOnvif(), "tapo_onvif_startup")
 
         # Media sync
-        timeCorrection = await hass.async_add_executor_job(
-            tapoController.getTimeCorrection
-        )
 
         # todo move to utils
         async def mediaSync(now, entry, device):
