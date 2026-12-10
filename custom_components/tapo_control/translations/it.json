@@ -1,0 +1,256 @@
+{
+  "title": "Tapo: Cameras Control",
+  "selector": {
+    "live_view_mode": {
+      "options": {
+        "home_assistant": "Home Assistant (automatico)",
+        "native_webrtc": "WebRTC nativo (sperimentale)",
+        "mjpeg": "MJPEG (solo video)"
+      }
+    }
+  },
+  "config": {
+    "flow_title": "Tapo: Cameras Control {name}",
+    "step": {
+      "reauth_confirm_stream": {
+        "data": {
+          "username": "Account della videocamera - Nome utente",
+          "password": "Account della videocamera - Password"
+        },
+        "description": "Le password sono cambiate. Inserisci le password aggiornate.\n\nL'account della videocamera si crea tramite l'app Tapo in:\nImpostazioni videocamera > Impostazioni avanzate > Account videocamera.\n\nPuoi verificare se queste credenziali funzionano tramite stream RTSP, ad esempio con VLC usando il link\nrtsp://nomeutente:password@Indirizzo IP:554/stream1"
+      },
+      "reauth_confirm_cloud": {
+        "data": {
+          "cloud_password": "Password cloud"
+        },
+        "description": "La videocamera richiede la password cloud per il controllo.\nÈ la password che usi con la tua e-mail per accedere all'app Tapo.\nAssicurati di aver attivato la compatibilità con terze parti nell'app Tapo (Io -> Tapo Lab -> Compatibilità con terze parti - Attiva).\n\nL'abbonamento a pagamento Tapo Care non è necessario.\nA meno che tu non abbia usato la stessa password per il cloud e per l'account della videocamera, questa password è diversa.\nL'e-mail non è necessaria e tutta la comunicazione resta completamente locale."
+      },
+      "ip": {
+        "data": {
+          "ip_address": "Indirizzo IP",
+          "control_port": "Porta di controllo"
+        },
+        "description": "Inserisci l'indirizzo IP della videocamera, del campanello o del chime.\n\nSe aggiungi un chime, imposta la porta su 80; per videocamera o campanello, lascia 443.\n\nSe usi VLAN o altre configurazioni di rete avanzate, assicurati che le porte 443, 554 e 2020 siano aperte per la videocamera. Per i chime serve la porta 80."
+      },
+      "auth_klap": {
+        "data": {
+          "email": "E-mail",
+          "password": "Password"
+        },
+        "description": "Inserisci le credenziali del tuo account TPLink.\n\nTutta la comunicazione è completamente locale."
+      },
+      "auth": {
+        "data": {
+          "username": "Nome utente",
+          "password": "Password",
+          "skip_rtsp": "Salta il controllo RTSP; se selezionato, le credenziali non verranno verificate con lo stream RTSP e lo stream della videocamera potrebbe non funzionare. Utile se la videocamera non supporta lo stream RTSP ma permette il controllo. Lo stream può risultare non disponibile anche, ad esempio, se sono attive sia le registrazioni Tapo Care sia quelle su scheda SD."
+        },
+        "description": "Inserisci le credenziali dell'account della videocamera.\n\nQuesto account si crea tramite l'app Tapo in:\nImpostazioni videocamera > Impostazioni avanzate > Account videocamera"
+      },
+      "auth_cloud_password": {
+        "data": {
+          "cloud_username": "Nome utente",
+          "cloud_password": "Password cloud"
+        },
+        "description": "La videocamera richiede la password cloud per il controllo.\nÈ la password che usi con la tua e-mail per accedere all'app Tapo.\nAssicurati di aver attivato la compatibilità con terze parti nell'app Tapo (Io -> Tapo Lab -> Compatibilità con terze parti - Attiva).\n\nL'abbonamento a pagamento Tapo Care non è necessario.\nA meno che tu non abbia usato la stessa password per il cloud e per l'account della videocamera, questa password è diversa.\nL'e-mail non è necessaria e tutta la comunicazione resta completamente locale."
+      },
+      "auth_optional_cloud": {
+        "data": {
+          "cloud_username": "Nome utente",
+          "cloud_password": "Password cloud"
+        },
+        "description": "La videocamera richiede la password cloud per le registrazioni.\nÈ la password che usi con la tua e-mail per accedere all'app Tapo.\nAssicurati di aver attivato la compatibilità con terze parti nell'app Tapo (Io -> Tapo Lab -> Compatibilità con terze parti - Attiva).\n\nL'abbonamento a pagamento Tapo Care non è necessario.\nA meno che tu non abbia usato la stessa password per il cloud e per l'account della videocamera, questa password è diversa.\nL'e-mail non è necessaria e tutta la comunicazione resta completamente locale.\n\nPuoi saltare questo passaggio lasciando la password vuota e inserirla in seguito se non ti serve la visualizzazione delle registrazioni."
+      },
+      "other_options": {
+        "data": {
+          "enable_motion_sensor": "Abilita sensore di movimento",
+          "enable_webhooks": "Abilita webhook",
+          "enable_time_sync": "Sincronizza automaticamente l'ora",
+          "enable_sound_detection": "Abilita rilevamento soglia sonora (riavvio necessario)",
+          "sound_detection_peak": "[Rilevamento suono] Picco in dB. 0 è molto forte e -100 è basso.",
+          "sound_detection_duration": "[Rilevamento suono] Per quanto tempo il rumore deve superare il picco per attivare lo stato.",
+          "sound_detection_reset": "[Rilevamento suono] Tempo dopo il quale lo stato viene ripristinato se nessun nuovo rumore supera il picco.",
+          "extra_arguments": "Argomenti extra per ffmpeg (riavvio necessario)",
+          "custom_stream_hd": "Link stream personalizzato (HD)",
+          "custom_stream_sd": "Link stream personalizzato (SD)",
+          "custom_stream6": "Link stream personalizzato (Teleobiettivo HD)",
+          "custom_stream7": "Link stream personalizzato (Teleobiettivo SD)",
+          "rtsp_transport": "Meccanismo di trasporto RTSP",
+          "live_view_mode": "Modalità visualizzazione live"
+        },
+        "description": "Ci sei quasi!\nSolo qualche ultima opzione...",
+        "data_description": {
+          "live_view_mode": "**Home Assistant (automatico)** è il valore predefinito. Home Assistant sceglie HLS o un provider WebRTC disponibile come go2rtc.\n\n**WebRTC nativo (sperimentale)** usa il player dell'integrazione e supporta l'audio bidirezionale sulle videocamere compatibili. Può usare più CPU.\n\n**MJPEG (solo video)** trasmette frame JPEG per la visualizzazione live. Scegli un'altra modalità per l'audio o per la registrazione di Home Assistant."
+        }
+      }
+    },
+    "error": {
+      "cold_storage_path_in_use": "Questo percorso di archiviazione a freddo è già usato da un'altra videocamera. Ogni videocamera deve usare un percorso univoco.",
+      "skip_rtsp_not_checked": "Inserisci sia nome utente che password, oppure lascia vuoto e seleziona Salta il controllo RTSP.\n Se lasciato vuoto, lo stream RTSP non funzionerà.",
+      "invalid_stream_auth": "Dati di autenticazione dello stream RTSP non validi",
+      "account_suspended": "Account temporaneamente sospeso, riprova più tardi.\n Vedi il log per maggiori dettagli.",
+      "not_tapo_device": "L'indirizzo IP non appartiene a un dispositivo Tapo supportato",
+      "ports_closed": "La porta 443, 554 o 2020 è chiusa",
+      "invalid_auth": "Dati di autenticazione non validi.\nAssicurati di aver creato il tuo account di terze parti tramite l'app Tapo.\nPuoi anche verificare se queste credenziali funzionano tramite stream RTSP, ad esempio con VLC usando il link\nrtsp://nomeutente:password@Indirizzo IP:554/stream1",
+      "unknown": "Errore sconosciuto",
+      "connection_failed": "Connessione non riuscita",
+      "invalid_auth_cloud": "Password cloud non valida.\nAssicurati di inserire la password del tuo account cloud e NON quella creata dalle impostazioni della videocamera (a meno che non coincidano).\nDevi inserire la password che usi con la tua e-mail per accedere all'app Tapo.\n\nAssicurati di aver attivato la compatibilità con terze parti nell'app Tapo (Io -> Tapo Lab -> Compatibilità con terze parti - Attiva) e di aver provato le altre soluzioni suggerite nelle FAQ https://github.com/JurajNyiri/HomeAssistant-Tapo-Control?tab=readme-ov-file#troubleshooting--faq. Se stai aggiungendo un chime, cambia il valore del nome utente da admin alla tua e-mail TPLink.",
+      "cold_storage_path_does_not_exist": "Il percorso di archiviazione a freddo non esiste",
+      "camera_requires_admin": "La videocamera richiede la password cloud per il controllo",
+      "already_configured": "Indirizzo IP già configurato",
+      "incorrect_peak_value": "Valore di picco del rilevamento sonoro non corretto."
+    },
+    "abort": {
+      "already_configured": "Indirizzo IP già configurato",
+      "not_tapo_device": "Il dispositivo rilevato non è una videocamera Tapo",
+      "reauth_successful": "Riautenticazione riuscita."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "tapo_config_action": "Azione"
+        },
+        "description": "Cosa vuoi fare?"
+      },
+      "sound_sensor": {
+        "data": {
+          "enable_sound_detection": "Abilita rilevamento soglia sonora (riavvio necessario)",
+          "sound_detection_peak": "[Rilevamento suono] Picco in dB. 0 è molto forte e -100 è basso.",
+          "sound_detection_duration": "[Rilevamento suono] Per quanto tempo il rumore deve superare il picco per attivare lo stato.",
+          "sound_detection_reset": "[Rilevamento suono] Tempo dopo il quale lo stato viene ripristinato se nessun nuovo rumore supera il picco."
+        },
+        "description": "Configura il sensore di rilevamento rumore"
+      },
+      "media": {
+        "data": {
+          "media_view_days_order": "Ordine dei giorni nel Browser multimediale",
+          "media_view_recordings_order": "Ordine delle registrazioni nel Browser multimediale",
+          "media_sync_hours": "Numero di ore da mantenere sincronizzate",
+          "media_sync_cold_storage_path": "Percorso di archiviazione a freddo",
+          "media_thumbnail_cache": "Memorizza miniature in cache",
+          "media_thumbnail_preload": "Precarica miniature"
+        },
+        "description": "Modifica le impostazioni di sincronizzazione delle registrazioni.\n\nPer impostazione predefinita le registrazioni sono salvate nella cartella di configurazione di Home Assistant (.storage/tapo_control), inclusa nei backup e che può crescere rapidamente. Imposta un percorso di archiviazione a freddo fuori dalla configurazione (ad esempio /media/tapo_control/front_camera) per evitare di appesantire i backup. Ogni videocamera deve usare un percorso di archiviazione a freddo univoco.\n\nCambiando il percorso, video e miniature esistenti vengono spostati e la voce della videocamera viene ricaricata.",
+        "data_description": {
+          "media_thumbnail_cache": "Mantiene le miniature delle registrazioni i cui video non sono stati scaricati. Se disattivato, queste miniature scadono dopo circa 5 minuti.",
+          "media_thumbnail_preload": "Recupera le miniature durante le scansioni all'avvio solo se anche la cache è abilitata. Con la cache disattivata, le recupera solo durante la navigazione. Se il precaricamento è disattivato, le recupera solo durante la navigazione se la cache è abilitata. Disattiva entrambe le opzioni per mostrare le miniature solo dei video scaricati."
+        }
+      },
+      "update_interval": {
+        "data": {
+          "update_interval_main": "Intervallo minimo di aggiornamento con alimentazione di rete",
+          "update_interval_battery": "Intervallo minimo di aggiornamento con alimentazione solare o a batteria"
+        },
+        "description": "Modifica l'intervallo di aggiornamento del dispositivo (in secondi)"
+      },
+      "time_sync_options": {
+        "data": {
+          "time_sync_dst": "Ore da aggiungere durante l'ora legale",
+          "time_sync_ndst": "Ore da aggiungere fuori dall'ora legale",
+          "enable_time_sync": "Sincronizza automaticamente l'ora"
+        },
+        "description": "Modifica le opzioni di sincronizzazione dell'ora.\n\nSe l'integrazione sincronizza l'ora in modo errato, regola i valori predefiniti qui sotto con il numero di ore da aggiungere o sottrarre durante la sincronizzazione."
+      },
+      "auth": {
+        "data": {
+          "go2rtc_api_url": "URL API go2rtc per la riproduzione WebRTC nativa",
+          "ip_address": "Indirizzo IP",
+          "control_port": "Porta di controllo",
+          "username": "Nome utente",
+          "password": "Password",
+          "enable_motion_sensor": "Abilita sensore di movimento",
+          "enable_webhooks": "Abilita webhook",
+          "show_on_map": "Mostra la videocamera sulla mappa",
+          "cloud_password": "Password cloud (facoltativa)",
+          "extra_arguments": "Argomenti extra per ffmpeg (riavvio necessario)",
+          "custom_stream_hd": "Link stream personalizzato (HD)",
+          "custom_stream_sd": "Link stream personalizzato (SD)",
+          "custom_stream6": "Link stream personalizzato (Teleobiettivo HD)",
+          "custom_stream7": "Link stream personalizzato (Teleobiettivo SD)",
+          "rtsp_transport": "Meccanismo di trasporto RTSP",
+          "direct_stream_arguments": "Parametri FFmpeg dello stream diretto",
+          "live_view_mode": "Modalità visualizzazione live"
+        },
+        "description": "Modifica le impostazioni della tua videocamera Tapo.",
+        "data_description": {
+          "direct_stream_arguments": "Override avanzati per stream diretti e snapshot. Una mappa vuota ripristina i valori predefiniti. Imposta -vsync su null per ometterlo. Supportati: -loglevel, -probesize, -analyzeduration, -frames:v, -map-video, -vsync, -c:v, -f. Si applica all'avvio di un nuovo stream; ricarica l'integrazione per fermare gli stream esistenti. Gli snapshot nativi della videocamera non sono influenzati.",
+          "live_view_mode": "**Home Assistant (automatico)** è il valore predefinito. Home Assistant sceglie HLS o un provider WebRTC disponibile come go2rtc.\n\n**WebRTC nativo (sperimentale)** usa il player dell'integrazione e supporta l'audio bidirezionale sulle videocamere compatibili. Può usare più CPU.\n\n**MJPEG (solo video)** trasmette frame JPEG per la visualizzazione live. Scegli un'altra modalità per l'audio o per la registrazione di Home Assistant."
+        }
+      }
+    },
+    "error": {
+      "cold_storage_path_in_use": "Questo percorso di archiviazione a freddo è già usato da un'altra videocamera. Ogni videocamera deve usare un percorso univoco.",
+      "invalid_stream_auth": "Dati di autenticazione dello stream RTSP non validi",
+      "account_suspended": "Account temporaneamente sospeso, riprova più tardi.\nVedi il log per maggiori dettagli.",
+      "invalid_auth": "Dati di autenticazione non validi",
+      "unknown": "Errore sconosciuto",
+      "connection_failed": "Connessione non riuscita",
+      "invalid_auth_cloud": "Password cloud non valida.\nAssicurati di inserire la password del tuo account cloud e NON quella creata dalle impostazioni della videocamera (a meno che non coincidano).\nDevi inserire la password che usi con la tua e-mail per accedere all'app Tapo.\n\nAssicurati di aver attivato la compatibilità con terze parti nell'app Tapo (Io -> Tapo Lab -> Compatibilità con terze parti - Attiva).",
+      "cold_storage_path_does_not_exist": "Il percorso di archiviazione a freddo non esiste",
+      "camera_requires_admin": "La videocamera richiede la password cloud per il controllo",
+      "incorrect_peak_value": "Valore di picco del rilevamento sonoro non corretto.",
+      "incorrect_options_action": "Azione scelta non corretta",
+      "invalid_direct_stream_arguments": "Inserisci una mappa di parametri FFmpeg supportati con testo o numeri non vuoti. Solo -vsync può essere null.",
+      "invalid_go2rtc_api_url": "Inserisci l'indirizzo del server go2rtc con http:// o https:// e la sua porta API, oppure lascia vuoto.",
+      "cold_storage_path_overlap": "Il vecchio e il nuovo percorso di archiviazione non devono contenersi a vicenda.",
+      "cold_storage_move_pending": "Uno spostamento dell'archiviazione è ancora in sospeso. Risolvi l'errore nei log dell'integrazione e ricarica prima di cambiare di nuovo il percorso."
+    }
+  },
+  "services": {
+    "set_record_plan": {
+      "name": "Imposta pianificazione registrazione",
+      "description": "Imposta la pianificazione di registrazione della videocamera. I giorni omessi restano invariati; una lista vuota azzera il giorno. Gli orari usano l'ora locale della videocamera. Richiede il supporto della pianificazione di registrazione.",
+      "fields": {
+        "enabled": {
+          "name": "Abilitato",
+          "description": "Abilita o disabilita la registrazione senza cancellare la pianificazione."
+        },
+        "sunday": {
+          "name": "Domenica",
+          "description": "Lista di periodi HHMM-HHMM:modalità (1 = continua, 2 = movimento). Usa [] per nessuna registrazione; ometti per lasciare invariato."
+        },
+        "monday": {
+          "name": "Lunedì",
+          "description": "Lista di periodi HHMM-HHMM:modalità (1 = continua, 2 = movimento). Usa [] per nessuna registrazione; ometti per lasciare invariato."
+        },
+        "tuesday": {
+          "name": "Martedì",
+          "description": "Lista di periodi HHMM-HHMM:modalità (1 = continua, 2 = movimento). Usa [] per nessuna registrazione; ometti per lasciare invariato."
+        },
+        "wednesday": {
+          "name": "Mercoledì",
+          "description": "Lista di periodi HHMM-HHMM:modalità (1 = continua, 2 = movimento). Usa [] per nessuna registrazione; ometti per lasciare invariato."
+        },
+        "thursday": {
+          "name": "Giovedì",
+          "description": "Lista di periodi HHMM-HHMM:modalità (1 = continua, 2 = movimento). Usa [] per nessuna registrazione; ometti per lasciare invariato."
+        },
+        "friday": {
+          "name": "Venerdì",
+          "description": "Lista di periodi HHMM-HHMM:modalità (1 = continua, 2 = movimento). Usa [] per nessuna registrazione; ometti per lasciare invariato."
+        },
+        "saturday": {
+          "name": "Sabato",
+          "description": "Lista di periodi HHMM-HHMM:modalità (1 = continua, 2 = movimento). Usa [] per nessuna registrazione; ometti per lasciare invariato."
+        }
+      }
+    }
+  },
+  "entity": {
+    "light": {
+      "nightlight": {
+        "name": "Luce notturna"
+      }
+    },
+    "media_player": {
+      "music_player": {
+        "name": "Lettore musicale"
+      },
+      "speaker": {
+        "name": "Altoparlante"
+      }
+    }
+  }
+}
