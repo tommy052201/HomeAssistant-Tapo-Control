@@ -11,7 +11,6 @@ from homeassistant.components.binary_sensor import (
 )
 
 from homeassistant.components.ffmpeg import (
-    FFmpegManager,
     get_ffmpeg_manager,
 )
 

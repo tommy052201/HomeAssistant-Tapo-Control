@@ -32,7 +32,6 @@ from .utils import (
     getDataPath,
 )
 from .const import (
-    CLOUD_USERNAME,
     CONF_SKIP_RTSP,
     DOMAIN,
     CONTROL_PORT,
@@ -1567,37 +1566,42 @@ class TapoOptionsFlowHandler(OptionsFlow):
                 else:
                     media_sync_cold_storage_path = ""
 
-                if media_sync_cold_storage_path != "" and not os.path.isdir(
-                    media_sync_cold_storage_path
-                ):
-                    raise Exception("Cold storage path does not exist")
-
-                old_path = os.path.realpath(getConfiguredColdDirPath(self.config_entry))
-                new_path = os.path.realpath(
-                    media_sync_cold_storage_path or os.path.join(
-                        getDataPath(), ".storage", DOMAIN, self.config_entry.entry_id
-                    )
-                )
+                other_entries_paths = []
                 for entry in self.hass.config_entries.async_entries(DOMAIN):
                     if entry.entry_id == self.config_entry.entry_id:
                         continue
                     other_paths = [getConfiguredColdDirPath(entry)]
                     if entry.data.get(MEDIA_SYNC_PREVIOUS_STORAGE_PATH):
-                        other_paths.append(
-                            entry.data[MEDIA_SYNC_PREVIOUS_STORAGE_PATH]
+                        other_paths.append(entry.data[MEDIA_SYNC_PREVIOUS_STORAGE_PATH])
+                    other_entries_paths.append(other_paths)
+
+                def _validate_cold_storage_path():
+                    if media_sync_cold_storage_path != "" and not os.path.isdir(
+                        media_sync_cold_storage_path
+                    ):
+                        raise Exception("Cold storage path does not exist")
+
+                    old_path = os.path.realpath(getConfiguredColdDirPath(self.config_entry))
+                    new_path = os.path.realpath(
+                        media_sync_cold_storage_path or os.path.join(
+                            getDataPath(), ".storage", DOMAIN, self.config_entry.entry_id
                         )
-                    for other_path in other_paths:
-                        other_path = os.path.realpath(other_path)
-                        if os.path.commonpath([other_path, new_path]) in (
-                            other_path, new_path
-                        ):
-                            raise Exception("Cold storage path is already in use")
-                if old_path != new_path:
-                    if MEDIA_SYNC_PREVIOUS_STORAGE_PATH in allConfigData:
-                        raise Exception("Cold storage move is pending")
-                    if os.path.commonpath([old_path, new_path]) in (old_path, new_path):
-                        raise Exception("Cold storage paths must not overlap")
-                    allConfigData[MEDIA_SYNC_PREVIOUS_STORAGE_PATH] = old_path
+                    )
+                    for other_paths in other_entries_paths:
+                        for other_path in other_paths:
+                            real_other = os.path.realpath(other_path)
+                            if os.path.commonpath([real_other, new_path]) in (
+                                real_other, new_path
+                            ):
+                                raise Exception("Cold storage path is already in use")
+                    if old_path != new_path:
+                        if MEDIA_SYNC_PREVIOUS_STORAGE_PATH in allConfigData:
+                            raise Exception("Cold storage move is pending")
+                        if os.path.commonpath([old_path, new_path]) in (old_path, new_path):
+                            raise Exception("Cold storage paths must not overlap")
+                        allConfigData[MEDIA_SYNC_PREVIOUS_STORAGE_PATH] = old_path
+
+                await self.hass.async_add_executor_job(_validate_cold_storage_path)
 
                 allConfigData[MEDIA_VIEW_DAYS_ORDER] = media_view_days_order
                 allConfigData[MEDIA_VIEW_RECORDINGS_ORDER] = media_view_recordings_order

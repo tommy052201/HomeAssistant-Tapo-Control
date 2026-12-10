@@ -1,4 +1,3 @@
-import json
 from homeassistant.core import HomeAssistant
 
 from homeassistant.components.number import RestoreNumber

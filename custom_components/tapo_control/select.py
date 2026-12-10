@@ -661,7 +661,7 @@ class TapoQuickResponseSelect(TapoSelectEntity):
             self._attr_state = self._attr_current_option
 
     async def async_select_option(self, option: str) -> None:
-        result = await self._hass.async_add_executor_job(
+        await self._hass.async_add_executor_job(
             self._controller.playQuickResponse,
             self._attr_options_id[self._attr_options.index(option)],
         )
@@ -1138,7 +1138,7 @@ class TapoDualCamLinkage(TapoSelectEntity):
         await self._coordinator.async_request_refresh()
 
     def updateTapo(self, camData):
-        LOGGER.debug(f"TapoDualCamLinkage updateTapo 1")
+        LOGGER.debug("TapoDualCamLinkage updateTapo 1")
         if not camData:
             LOGGER.debug("TapoDualCamLinkage updateTapo 2")
             self._attr_state = STATE_UNAVAILABLE

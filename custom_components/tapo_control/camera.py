@@ -807,7 +807,7 @@ class TapoDirectCamEntity(TapoCamEntity):
             hass, config_entry, entry, True, stream, stream_label, None, chn_id
         )
 
-        if stream in ("stream1"):
+        if stream == "stream1":
             self._directQuality = "HD"
         else:
             self._directQuality = "VGA"
@@ -986,7 +986,9 @@ class TapoDirectCamEntity(TapoCamEntity):
                 includeAudio=True,
                 quality=self._directQuality,
                 logFunction=self.logFunction,
-                ff_args=self._direct_stream_arguments(),
+                # pytapo defaults ffmpeg to -loglevel debug; keep it quiet unless
+                # the user sets "-loglevel" in the direct stream arguments.
+                ff_args=self._direct_stream_arguments({"-loglevel": "warning"}),
             )
             # HA reads this pipe directly; an asyncio stdout reader would consume
             # the beginning of the stream before HA can read its codec headers.
@@ -1033,7 +1035,10 @@ class TapoDirectCamEntity(TapoCamEntity):
     def _on_stream_state(self):
         if self._enabled and not self._HAstream.available:
             LOGGER.debug("%s: HA stream unavailable: restarting", self.entity_id)
-            asyncio.create_task(self._ensure_av_pipe(newStream=True))
+            self.hass.async_create_background_task(
+                self._ensure_av_pipe(newStream=True),
+                f"{self.entity_id} restart av pipe",
+            )
 
 
 class TapoNativeRTSPCamEntity(TapoNativeWebRTC, TapoRTSPCamEntity):

@@ -46,7 +46,6 @@ from .utils import (
 
 from pytapo import Tapo
 
-import json
 import os
 from urllib.parse import urlencode, urlparse, parse_qsl
 
