@@ -11,6 +11,7 @@ from haffmpeg.camera import CameraMjpeg
 from haffmpeg.tools import IMAGE_JPEG, ImageFrame
 from typing import Callable
 from pytapo.media_stream.snapshot import getSnapshot
+from pytapo.media_stream import streamer as pytapo_streamer
 from pytapo.media_stream.streamer import Streamer
 
 from homeassistant.const import STATE_UNAVAILABLE, CONF_USERNAME, CONF_PASSWORD
@@ -780,6 +781,44 @@ class _MjpegDebugReader:
         return data
 
 
+class _AsyncioWithPesFix:
+    """asyncio proxy for pytapo's streamer module.
+
+    Adds "-pes_payload_size 0" to the live mpegts+audio ffmpeg command, so every
+    AAC frame gets its own PES packet and timestamp. Without it ffmpeg bundles
+    several frames per PES and HA's stream worker can see audio packets with the
+    same dts ("non monotonically increasing dts ... stream 1").
+    """
+
+    def __init__(self, real):
+        self._real = real
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+    async def create_subprocess_exec(self, *cmd, **kwargs):
+        cmd = list(cmd)
+        if (
+            "-c:a" in cmd
+            and cmd[-3:] == ["-f", "mpegts", "pipe:1"]
+            and "-pes_payload_size" not in cmd
+        ):
+            cmd[-3:-3] = ["-pes_payload_size", "0"]
+        return await self._real.create_subprocess_exec(*cmd, **kwargs)
+
+
+class _LiveStreamer(Streamer):
+    async def start(self, *args, **kwargs):
+        # Only swaps a module-level name, other users of asyncio are unaffected
+        # and commands that do not match are passed through unchanged.
+        real = pytapo_streamer.asyncio
+        pytapo_streamer.asyncio = _AsyncioWithPesFix(real)
+        try:
+            return await super().start(*args, **kwargs)
+        finally:
+            pytapo_streamer.asyncio = real
+
+
 class TapoDirectCamEntity(TapoCamEntity):
     def _direct_stream_arguments(self, defaults=None):
         arguments = dict(defaults or {})
@@ -981,7 +1020,7 @@ class TapoDirectCamEntity(TapoCamEntity):
                     pass
 
             LOGGER.debug("_ensure_av_pipe: launching NEW Streamer")
-            self._streamer = Streamer(
+            self._streamer = _LiveStreamer(
                 self._controller,
                 includeAudio=True,
                 quality=self._directQuality,
