@@ -19,6 +19,7 @@
     "network"
   ],
   "config_flow": true,
+  "iot_class": "local_polling",
   "homeassistant": "2026.9.0",
   "dhcp": [
     {

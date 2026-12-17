@@ -92,7 +92,7 @@
       "invalid_auth": "Nieprawidłowe dane logowania.\nUpewnij się, że założyłeś konto zewnętrzne w aplikacji Tapo.\nMożesz również sprawdzić dane, łącząc się ze strumieniem RTSP, np. w VLC:\nrtsp://nazwa_uzytkownika:haslo@ADRES_IP:554/stream1",
       "unknown": "Nieznany błąd",
       "connection_failed": "Nie udało się połączyć",
-      "invalid_auth_cloud": "Nieprawidłowe hasło do chmury.\nUpewnij się, że podajesz hasło do konta w chmurze, a NIE hasło utworzone w ustawieniach kamery (chyba że są takie same).\nTo musi być hasło używane z adresem e-mail podczas logowania w aplikacji Tapo.\n\nSprawdź, czy w aplikacji Tapo jest włączona Kompatybilność z usługami zewnętrznymi (Ja → Tapo Lab → Kompatybilność z usługami zewnętrznymi – Włączone) i przejrzyj pozostałe wskazówki z FAQ: https://github.com/JurajNyiri/HomeAssistant-Tapo-Control?tab=readme-ov-file#troubleshooting--faq.",
+      "invalid_auth_cloud": "Nieprawidłowe hasło do chmury.\nUpewnij się, że podajesz hasło do konta w chmurze, a NIE hasło utworzone w ustawieniach kamery (chyba że są takie same).\nTo musi być hasło używane z adresem e-mail podczas logowania w aplikacji Tapo.\n\nSprawdź, czy w aplikacji Tapo jest włączona Kompatybilność z usługami zewnętrznymi (Ja → Tapo Lab → Kompatybilność z usługami zewnętrznymi – Włączone) i przejrzyj pozostałe wskazówki z FAQ:.",
       "cold_storage_path_does_not_exist": "Ścieżka cold storage nie istnieje",
       "camera_requires_admin": "Twoja kamera wymaga hasła do chmury do sterowania",
       "already_configured": "Adres IP jest już skonfigurowany",
