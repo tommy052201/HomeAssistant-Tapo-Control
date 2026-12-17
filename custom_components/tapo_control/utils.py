@@ -985,7 +985,7 @@ async def deleteColdFilesOlderThanMaxSyncTime(
         )
         mediaSyncTime = int(mediaSyncHours) * 60 * 60
         entry_id = entry.entry_id
-        ts = datetime.datetime.utcnow().timestamp()
+        ts = datetime.datetime.now(datetime.timezone.utc).timestamp()
         # Only files with the extension: files sometimes get deleted during
         # download, never delete a file a download is still using.
         listDirFiles = await hass.async_add_executor_job(
@@ -1100,7 +1100,7 @@ async def mediaCleanup(hass, entry, deviceData):
         + "'..."
     )
 
-    ts = datetime.datetime.utcnow().timestamp()
+    ts = datetime.datetime.now(datetime.timezone.utc).timestamp()
     deviceData["lastMediaCleanup"] = ts
     hotDirPath = getHotDirPathForEntry(hass, entry_id)
 
@@ -1151,7 +1151,7 @@ async def deleteDir(hass, dirPath):
 
 
 async def deleteFilesOlderThan(hass: HomeAssistant, dirPath, deleteOlderThan):
-    now = datetime.datetime.utcnow().timestamp()
+    now = datetime.datetime.now(datetime.timezone.utc).timestamp()
     listDirFiles = await hass.async_add_executor_job(listDirWithMtime, dirPath, "")
     toRemove = []
     for f, last_modified in listDirFiles:
@@ -1225,7 +1225,7 @@ def processDownloadStatus(
             total = status.get("total")
 
         entryData["downloadProgress"] = message
-        entryData["lastMediaSyncActivity"] = datetime.datetime.utcnow().timestamp()
+        entryData["lastMediaSyncActivity"] = datetime.datetime.now(datetime.timezone.utc).timestamp()
         if progress_callback is not None:
             progress_callback(message, current, total)
         hass.async_create_task(async_update_sync_sensors(hass, entry_id, entryData))
@@ -1699,6 +1699,10 @@ def ldcHasField(rawData, section, field):
     return False
 
 
+# Errors raised when a camera answers with an unexpected or partial payload
+_PARSE_ERRORS = (KeyError, IndexError, TypeError, AttributeError, ValueError)
+
+
 async def getCamData(hass, controller, chInfo=None):
     LOGGER.debug("getCamData")
 
@@ -1743,7 +1747,7 @@ async def getCamData(hass, controller, chInfo=None):
             str(key): motionSensitivityFromData(motion_det)
             for key, motion_det in motionDetectionData.items()
         }
-    except Exception:
+    except _PARSE_ERRORS:
         motion_detection_enabled = None
         motion_detection_sensitivity = None
         motion_detection_digital_sensitivity = None
@@ -1755,37 +1759,37 @@ async def getCamData(hass, controller, chInfo=None):
 
     try:
         dst_data = data["getDstRule"][0]["system"]["dst"]
-    except Exception:
+    except _PARSE_ERRORS:
         dst_data = None
     camData["dst_data"] = dst_data
 
     try:
         clock_data = data["getClockStatus"][0]["system"]["clock_status"]
-    except Exception:
+    except _PARSE_ERRORS:
         clock_data = None
     camData["clock_data"] = clock_data
 
     try:
         timezone_timezone = data["getTimezone"][0]["system"]["basic"]["timezone"]
-    except Exception:
+    except _PARSE_ERRORS:
         timezone_timezone = None
     camData["timezone_timezone"] = timezone_timezone
 
     try:
         alert_event_types = data["getAlertEventType"][0]["msg_alarm"]["msg_alarm_type"]
-    except Exception:
+    except _PARSE_ERRORS:
         alert_event_types = None
     camData["alert_event_types"] = alert_event_types
 
     try:
         timezone_zone_id = data["getTimezone"][0]["system"]["basic"]["zone_id"]
-    except Exception:
+    except _PARSE_ERRORS:
         timezone_zone_id = None
     camData["timezone_zone_id"] = timezone_zone_id
 
     try:
         timezone_timing_mode = data["getTimezone"][0]["system"]["basic"]["timing_mode"]
-    except Exception:
+    except _PARSE_ERRORS:
         timezone_timing_mode = None
     camData["timezone_timing_mode"] = timezone_timing_mode
 
@@ -1809,7 +1813,7 @@ async def getCamData(hass, controller, chInfo=None):
             person_detection_enabled = None
         if not person_detection_sensitivity:
             person_detection_sensitivity = None
-    except Exception:
+    except _PARSE_ERRORS:
         person_detection_enabled = None
         person_detection_sensitivity = None
     camData["person_detection_enabled"] = person_detection_enabled
@@ -1835,7 +1839,7 @@ async def getCamData(hass, controller, chInfo=None):
             vehicle_detection_enabled = None
         if not vehicle_detection_sensitivity:
             vehicle_detection_sensitivity = None
-    except Exception:
+    except _PARSE_ERRORS:
         vehicle_detection_enabled = None
         vehicle_detection_sensitivity = None
     camData["vehicle_detection_enabled"] = vehicle_detection_enabled
@@ -1854,7 +1858,7 @@ async def getCamData(hass, controller, chInfo=None):
                 babyCry_detection_sensitivity = "normal"
             else:
                 babyCry_detection_sensitivity = "high"
-    except Exception:
+    except _PARSE_ERRORS:
         babyCry_detection_enabled = None
         babyCry_detection_sensitivity = None
     camData["babyCry_detection_enabled"] = babyCry_detection_enabled
@@ -1880,7 +1884,7 @@ async def getCamData(hass, controller, chInfo=None):
             pet_detection_enabled = None
         if not pet_detection_sensitivity:
             pet_detection_sensitivity = None
-    except Exception:
+    except _PARSE_ERRORS:
         pet_detection_enabled = None
         pet_detection_sensitivity = None
     camData["pet_detection_enabled"] = pet_detection_enabled
@@ -1901,7 +1905,7 @@ async def getCamData(hass, controller, chInfo=None):
                 bark_detection_sensitivity = "normal"
             else:
                 bark_detection_sensitivity = "high"
-    except Exception:
+    except _PARSE_ERRORS:
         bark_detection_enabled = None
         bark_detection_sensitivity = None
     camData["bark_detection_enabled"] = bark_detection_enabled
@@ -1922,7 +1926,7 @@ async def getCamData(hass, controller, chInfo=None):
                 meow_detection_sensitivity = "normal"
             else:
                 meow_detection_sensitivity = "high"
-    except Exception:
+    except _PARSE_ERRORS:
         meow_detection_enabled = None
         meow_detection_sensitivity = None
     camData["meow_detection_enabled"] = meow_detection_enabled
@@ -1943,7 +1947,7 @@ async def getCamData(hass, controller, chInfo=None):
                 glass_detection_sensitivity = "normal"
             else:
                 glass_detection_sensitivity = "high"
-    except Exception:
+    except _PARSE_ERRORS:
         glass_detection_enabled = None
         glass_detection_sensitivity = None
     camData["glass_detection_enabled"] = glass_detection_enabled
@@ -1973,7 +1977,7 @@ async def getCamData(hass, controller, chInfo=None):
             tamper_detection_enabled = None
         if not tamper_detection_sensitivity:
             tamper_detection_sensitivity = None
-    except Exception:
+    except _PARSE_ERRORS:
         tamper_detection_enabled = None
         tamper_detection_sensitivity = None
     camData["tamper_detection_enabled"] = tamper_detection_enabled
@@ -1986,14 +1990,14 @@ async def getCamData(hass, controller, chInfo=None):
                 data["getPresetConfig"][0]["preset"]["preset"]["id"]
             )
         }
-    except Exception:
+    except _PARSE_ERRORS:
         presets = False
 
     try:
         privacy_mode = data["getLensMaskConfig"][0]["lens_mask"]["lens_mask_info"][
             "enabled"
         ]
-    except Exception:
+    except _PARSE_ERRORS:
         privacy_mode = None
     camData["privacy_mode"] = privacy_mode
 
@@ -2001,7 +2005,7 @@ async def getCamData(hass, controller, chInfo=None):
         notifications = data["getMsgPushConfig"][0]["msg_push"]["chn1_msg_push_info"][
             "notification_enabled"
         ]
-    except Exception:
+    except _PARSE_ERRORS:
         notifications = None
     camData["notifications"] = notifications
 
@@ -2009,7 +2013,7 @@ async def getCamData(hass, controller, chInfo=None):
         rich_notifications = data["getMsgPushConfig"][0]["msg_push"][
             "chn1_msg_push_info"
         ]["rich_notification_enabled"]
-    except Exception:
+    except _PARSE_ERRORS:
         rich_notifications = None
     camData["rich_notifications"] = rich_notifications
 
@@ -2018,19 +2022,19 @@ async def getCamData(hass, controller, chInfo=None):
 
     try:
         lens_distrotion_correction = extractFieldByChannel(ldc_switch, "ldc")
-    except Exception:
+    except _PARSE_ERRORS:
         lens_distrotion_correction = None
     camData["lens_distrotion_correction"] = lens_distrotion_correction
 
     try:
         ldcStyle = extractFieldByChannel(ldc_common, "style")
-    except Exception:
+    except _PARSE_ERRORS:
         ldcStyle = None
     camData["ldcStyle"] = ldcStyle
 
     try:
         light_frequency_mode = extractFieldByChannel(ldc_common, "light_freq_mode")
-    except Exception:
+    except _PARSE_ERRORS:
         light_frequency_mode = None
 
     if light_frequency_mode is None:
@@ -2038,7 +2042,7 @@ async def getCamData(hass, controller, chInfo=None):
             light_frequency_mode = extractFieldByChannel(
                 data["getLightFrequencyInfo"][0]["image"]["common"], "light_freq_mode"
             )
-        except Exception:
+        except _PARSE_ERRORS:
             light_frequency_mode = None
     camData["light_frequency_mode"] = light_frequency_mode
 
@@ -2047,19 +2051,19 @@ async def getCamData(hass, controller, chInfo=None):
             data["getNightVisionModeConfig"][0]["image"]["switch"],
             "night_vision_mode",
         )
-    except Exception:
+    except _PARSE_ERRORS:
         night_vision_mode = None
     camData["night_vision_mode"] = night_vision_mode
 
     try:
         diagnose_mode = data["getDiagnoseMode"][0]["system"]["sys"]
-    except Exception:
+    except _PARSE_ERRORS:
         diagnose_mode = None
     camData["diagnose_mode"] = diagnose_mode
 
     try:
         cover_config = data["getCoverConfig"][0]["cover"]["cover"]
-    except Exception:
+    except _PARSE_ERRORS:
         cover_config = None
     camData["cover_config"] = cover_config
 
@@ -2067,13 +2071,13 @@ async def getCamData(hass, controller, chInfo=None):
         smart_track_config = data["getSmartTrackConfig"][0]["smart_track"][
             "smart_track_info"
         ]
-    except Exception:
+    except _PARSE_ERRORS:
         smart_track_config = None
     camData["smart_track_config"] = smart_track_config
 
     try:
         network_ip_info = data["getDeviceIpAddress"][0]
-    except Exception:
+    except _PARSE_ERRORS:
         network_ip_info = None
     camData["network_ip_info"] = network_ip_info
 
@@ -2081,13 +2085,13 @@ async def getCamData(hass, controller, chInfo=None):
         night_vision_capability = data["getNightVisionCapability"][0][
             "image_capability"
         ]["supplement_lamp"]["night_vision_mode_range"]
-    except Exception:
+    except _PARSE_ERRORS:
         night_vision_capability = None
     camData["night_vision_capability"] = night_vision_capability
 
     try:
         night_vision_mode_switching = extractFieldByChannel(ldc_common, "inf_type")
-    except Exception:
+    except _PARSE_ERRORS:
         night_vision_mode_switching = None
     camData["night_vision_mode_switching"] = night_vision_mode_switching
 
@@ -2096,13 +2100,13 @@ async def getCamData(hass, controller, chInfo=None):
             night_vision_mode_switching = extractFieldByChannel(
                 data["getLightFrequencyInfo"][0]["image"]["common"], "inf_type"
             )
-        except Exception:
+        except _PARSE_ERRORS:
             night_vision_mode_switching = None
         camData["night_vision_mode_switching"] = night_vision_mode_switching
 
     try:
         force_white_lamp_state = extractFieldByChannel(ldc_switch, "force_wtl_state")
-    except Exception:
+    except _PARSE_ERRORS:
         force_white_lamp_state = None
     camData["force_white_lamp_state"] = force_white_lamp_state
 
@@ -2110,19 +2114,19 @@ async def getCamData(hass, controller, chInfo=None):
         smartwtl_digital_level = extractFieldByChannel(
             ldc_common, "smartwtl_digital_level"
         )
-    except Exception:
+    except _PARSE_ERRORS:
         smartwtl_digital_level = None
     camData["smartwtl_digital_level"] = smartwtl_digital_level
 
     try:
         flood_light_config = data["getFloodlightConfig"][0]["floodlight"]["config"]
-    except Exception:
+    except _PARSE_ERRORS:
         flood_light_config = None
     camData["flood_light_config"] = flood_light_config
 
     try:
         flood_light_status = data["getFloodlightStatus"][0]["status"]
-    except Exception:
+    except _PARSE_ERRORS:
         flood_light_status = None
     camData["flood_light_status"] = flood_light_status
 
@@ -2130,7 +2134,7 @@ async def getCamData(hass, controller, chInfo=None):
         flood_light_capability = data["getFloodlightCapability"][0]["floodlight"][
             "capability"
         ]
-    except Exception:
+    except _PARSE_ERRORS:
         flood_light_capability = None
     camData["flood_light_capability"] = flood_light_capability
 
@@ -2145,7 +2149,7 @@ async def getCamData(hass, controller, chInfo=None):
             flip = None
         else:
             flip = "on" if flip_type == "center" else "off"
-    except Exception:
+    except _PARSE_ERRORS:
         flip = None
 
     if flip is None:
@@ -2164,7 +2168,7 @@ async def getCamData(hass, controller, chInfo=None):
                 flip = None
             else:
                 flip = "on" if rotation_flip == "center" else "off"
-        except Exception:
+        except _PARSE_ERRORS:
             flip = None
     camData["flip"] = flip
 
@@ -2341,7 +2345,7 @@ async def getCamData(hass, controller, chInfo=None):
                     first_key = next(iter(alarm_sound))
                     first_value = alarm_sound[first_key]
                     alarm_user_sounds.append(first_value)
-    except Exception:
+    except _PARSE_ERRORS:
         alarm_user_sounds = None
 
     alarm_user_start_id = None
@@ -2357,7 +2361,7 @@ async def getCamData(hass, controller, chInfo=None):
                 alarm_user_start_id = alertConfig["msg_alarm"]["capability"][
                     "usr_def_start_file_id"
                 ]
-    except Exception:
+    except _PARSE_ERRORS:
         alarm_user_start_id = None
     camData["alarm_user_start_id"] = alarm_user_start_id
     camData["alarm_user_sounds"] = alarm_user_sounds
@@ -2375,13 +2379,13 @@ async def getCamData(hass, controller, chInfo=None):
             nightVisionCapability = data["getNightVisionCapability"][0][
                 "image_capability"
             ]["supplement_lamp"]
-    except Exception:
+    except _PARSE_ERRORS:
         nightVisionCapability = None
     camData["nightVisionCapability"] = nightVisionCapability
 
     try:
         led = data["getLedStatus"][0]["led"]["config"]["enabled"]
-    except Exception:
+    except _PARSE_ERRORS:
         led = None
 
     if led is None:
@@ -2393,7 +2397,7 @@ async def getCamData(hass, controller, chInfo=None):
         auto_track = data["getTargetTrackConfig"][0]["target_track"][
             "target_track_info"
         ]["enabled"]
-    except Exception:
+    except _PARSE_ERRORS:
         auto_track = None
     camData["auto_track"] = auto_track
 
@@ -2404,19 +2408,19 @@ async def getCamData(hass, controller, chInfo=None):
 
     try:
         patrolStatus = data["getPatrolAction"][0]["patrol"]["patrol"]["action"]
-    except Exception:
+    except _PARSE_ERRORS:
         patrolStatus = None
     camData["patrol_status"] = patrolStatus
 
     try:
         firmwareUpdateStatus = data["getFirmwareUpdateStatus"][0]["cloud_config"]
-    except Exception:
+    except _PARSE_ERRORS:
         firmwareUpdateStatus = None
     camData["firmwareUpdateStatus"] = firmwareUpdateStatus
 
     try:
         childDevices = data["getChildDeviceList"][0]
-    except Exception:
+    except _PARSE_ERRORS:
         childDevices = None
     if childDevices:
         for childDevice in childDevices.get("child_device_list", []):
@@ -2427,7 +2431,7 @@ async def getCamData(hass, controller, chInfo=None):
         whitelampConfigForceTime = extractFieldByChannel(
             data["getWhitelampConfig"][0]["image"]["switch"], "wtl_force_time"
         )
-    except Exception:
+    except _PARSE_ERRORS:
         whitelampConfigForceTime = None
     camData["whitelampConfigForceTime"] = whitelampConfigForceTime
 
@@ -2435,7 +2439,7 @@ async def getCamData(hass, controller, chInfo=None):
         whitelampConfigIntensity = extractFieldByChannel(
             data["getWhitelampConfig"][0]["image"]["switch"], "wtl_intensity_level"
         )
-    except Exception:
+    except _PARSE_ERRORS:
         whitelampConfigIntensity = None
     camData["whitelampConfigIntensity"] = whitelampConfigIntensity
 
@@ -2454,7 +2458,7 @@ async def getCamData(hass, controller, chInfo=None):
 
     try:
         whitelampStatus = data["getWhitelampStatus"][0]["status"]
-    except Exception:
+    except _PARSE_ERRORS:
         whitelampStatus = None
     camData["whitelampStatus"] = whitelampStatus
 
@@ -2499,13 +2503,13 @@ async def getCamData(hass, controller, chInfo=None):
         sdCardData = []
         for hdd in data["getSdCardStatus"][0]["harddisk_manage"]["hd_info"]:
             sdCardData.append(hdd["hd_info_1"])
-    except Exception:
+    except _PARSE_ERRORS:
         sdCardData = []
     camData["sdCardData"] = sdCardData
 
     try:
         recordPlan = data["getRecordPlan"][0]["record_plan"]["chn1_channel"]
-    except Exception:
+    except _PARSE_ERRORS:
         recordPlan = None
     camData["recordPlan"] = recordPlan
 
@@ -2513,13 +2517,13 @@ async def getCamData(hass, controller, chInfo=None):
         microphoneVolume = data["getAudioConfig"][0]["audio_config"]["microphone"][
             "volume"
         ]
-    except Exception:
+    except _PARSE_ERRORS:
         microphoneVolume = None
     camData["microphoneVolume"] = microphoneVolume
 
     try:
         microphoneMute = data["getAudioConfig"][0]["audio_config"]["microphone"]["mute"]
-    except Exception:
+    except _PARSE_ERRORS:
         microphoneMute = None
     camData["microphoneMute"] = microphoneMute
 
@@ -2527,13 +2531,13 @@ async def getCamData(hass, controller, chInfo=None):
         microphoneNoiseCancelling = data["getAudioConfig"][0]["audio_config"][
             "microphone"
         ]["noise_cancelling"]
-    except Exception:
+    except _PARSE_ERRORS:
         microphoneNoiseCancelling = None
     camData["microphoneNoiseCancelling"] = microphoneNoiseCancelling
 
     try:
         speakerVolume = data["getAudioConfig"][0]["audio_config"]["speaker"]["volume"]
-    except Exception:
+    except _PARSE_ERRORS:
         speakerVolume = None
     camData["speakerVolume"] = speakerVolume
 
@@ -2541,7 +2545,7 @@ async def getCamData(hass, controller, chInfo=None):
         record_audio = (
             data["getAudioConfig"][0]["audio_config"]["record_audio"]["enabled"] == "on"
         )
-    except Exception:
+    except _PARSE_ERRORS:
         record_audio = None
     camData["record_audio"] = record_audio
 
@@ -2549,13 +2553,13 @@ async def getCamData(hass, controller, chInfo=None):
         autoUpgradeEnabled = data["getFirmwareAutoUpgradeConfig"][0]["auto_upgrade"][
             "common"
         ]["enabled"]
-    except Exception:
+    except _PARSE_ERRORS:
         autoUpgradeEnabled = None
     camData["autoUpgradeEnabled"] = autoUpgradeEnabled
 
     try:
         rebootConfig = data["getReboot"][0]["timing_reboot"]["reboot"]
-    except Exception:
+    except _PARSE_ERRORS:
         rebootConfig = None
     camData["rebootConfig"] = rebootConfig
     if isinstance(rebootConfig, dict):
@@ -2573,7 +2577,7 @@ async def getCamData(hass, controller, chInfo=None):
 
     try:
         connectionInformation = data["getConnectionType"][0]
-    except Exception:
+    except _PARSE_ERRORS:
         connectionInformation = None
 
     if connectionInformation is None:
@@ -2582,40 +2586,40 @@ async def getCamData(hass, controller, chInfo=None):
             connectionInformation["ssid"] = base64.b64decode(
                 data["get_device_info"][0]["ssid"]
             ).decode("utf-8")
-        except Exception:
+        except _PARSE_ERRORS:
             pass
         try:
             connectionInformation["rssiValue"] = data["get_device_info"][0]["rssi"]
 
-        except Exception:
+        except _PARSE_ERRORS:
             pass
     camData["connectionInformation"] = connectionInformation
 
     try:
         videoCapability = data["getVideoCapability"][0]
-    except Exception:
+    except _PARSE_ERRORS:
         videoCapability = None
     camData["videoCapability"] = videoCapability
 
     try:
         allChnInfo = data["getAllChnInfo"][0]
-    except Exception:
+    except _PARSE_ERRORS:
         allChnInfo = None
     camData["allChnInfo"] = allChnInfo
 
     try:
         dualCamCapability = data["getDualCamCapability"][0]
-    except Exception:
+    except _PARSE_ERRORS:
         dualCamCapability = None
     camData["dualCamCapability"] = dualCamCapability
 
     try:
         videoQualities = data["getVideoQualities"][0]
-    except Exception:
+    except _PARSE_ERRORS:
         videoQualities = None
     camData["videoQualities"] = videoQualities
 
-    camData["updated"] = datetime.datetime.utcnow().timestamp()
+    camData["updated"] = datetime.datetime.now(datetime.timezone.utc).timestamp()
 
     try:
         chimeAlarmConfigurations = {}
@@ -2625,13 +2629,13 @@ async def getCamData(hass, controller, chInfo=None):
                 chimeAlarmConfiguration
             )
             count += 1
-    except Exception:
+    except _PARSE_ERRORS:
         chimeAlarmConfigurations = None
     camData["chimeAlarmConfigurations"] = chimeAlarmConfigurations
 
     try:
         supportAlarmTypeList = data["get_support_alarm_type_list"][0]
-    except Exception:
+    except _PARSE_ERRORS:
         supportAlarmTypeList = None
     camData["supportAlarmTypeList"] = supportAlarmTypeList
 
@@ -2644,14 +2648,14 @@ async def getCamData(hass, controller, chInfo=None):
             camData["quick_response"] = data["getQuickRespList"]["quick_resp_audio"]
         else:
             LOGGER.warning("Quick response data is not in expected format")
-    except Exception:
+    except _PARSE_ERRORS:
         camData["quick_response"] = None
 
     try:
         dualLinkageTargetSetting = data["readLinkageTargetSetting"][0][
             "dual_cam_linkage"
         ]
-    except Exception:
+    except _PARSE_ERRORS:
         dualLinkageTargetSetting = None
     camData["dualLinkageTargetSetting"] = dualLinkageTargetSetting
 
@@ -2659,7 +2663,7 @@ async def getCamData(hass, controller, chInfo=None):
         dualLinkageCapability = data["getLinkageTargetCapability"][0][
             "dual_cam_linkage"
         ]["linkage_target_capability"]
-    except Exception:
+    except _PARSE_ERRORS:
         dualLinkageCapability = None
     camData["dualLinkageCapability"] = dualLinkageCapability
 
@@ -2670,7 +2674,7 @@ async def getCamData(hass, controller, chInfo=None):
         dualCamLinkageType = data["getDualCamLinkage"][0]["dual_cam_linkage"][
             "linkage_state"
         ]["linkage_type"]
-    except Exception:
+    except _PARSE_ERRORS:
         dualCamLinkageEnabled = None
         dualCamLinkageType = None
     camData["dualCamLinkageEnabled"] = dualCamLinkageEnabled
@@ -2794,7 +2798,7 @@ async def update_listener(hass, entry):
 
     # Ensure media sync settings (hours/enable) propagate immediately.
     if DOMAIN in hass.data and entry.entry_id in hass.data[DOMAIN]:
-        now_ts = datetime.datetime.utcnow().timestamp()
+        now_ts = datetime.datetime.now(datetime.timezone.utc).timestamp()
         entry_data = hass.data[DOMAIN][entry.entry_id]
         devices = [entry_data]
         if entry_data.get("isParent"):
@@ -2810,7 +2814,7 @@ async def update_listener(hass, entry):
 
 
 async def getLatestFirmwareVersion(hass, config_entry, entry, controller):
-    entry["lastFirmwareCheck"] = datetime.datetime.utcnow().timestamp()
+    entry["lastFirmwareCheck"] = datetime.datetime.now(datetime.timezone.utc).timestamp()
     try:
         updateInfo = await hass.async_add_executor_job(controller.isUpdateAvailable)
         if (

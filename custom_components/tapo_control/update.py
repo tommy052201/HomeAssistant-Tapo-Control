@@ -67,7 +67,7 @@ class TapoCamUpdate(UpdateEntity):
             if self._in_progress:
                 LOGGER.debug("Status of firmware status:")
                 LOGGER.debug(camData["firmwareUpdateStatus"])
-                ts = datetime.datetime.utcnow().timestamp()
+                ts = datetime.datetime.now(datetime.timezone.utc).timestamp()
                 if (
                     ts > self._installRequestedTime + 60
                     and "firmwareUpdateStatus" in camData
@@ -175,7 +175,7 @@ class TapoCamUpdate(UpdateEntity):
             await self.hass.async_add_executor_job(
                 self._controller.startFirmwareUpgrade
             )
-            self._installRequestedTime = datetime.datetime.utcnow().timestamp()
+            self._installRequestedTime = datetime.datetime.now(datetime.timezone.utc).timestamp()
             self._in_progress = True
             LOGGER.debug("Install is now in progress...")
         except Exception as e:

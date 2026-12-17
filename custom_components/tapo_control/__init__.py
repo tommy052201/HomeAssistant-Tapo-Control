@@ -724,7 +724,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
             ):
                 # `lastTimeSync` is compared with `TIME_SYNC_PERIOD`, so offset it to back off 24 hours.
                 hass.data[DOMAIN][entry.entry_id]["lastTimeSync"] = (
-                    datetime.datetime.utcnow().timestamp()
+                    datetime.datetime.now(datetime.timezone.utc).timestamp()
                     + int(timedelta(hours=24).total_seconds())
                     - TIME_SYNC_PERIOD
                 )
@@ -752,7 +752,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
             if len(username) == 0 or len(password) == 0:
                 motionSensor = False
                 enableTimeSync = False
-            ts = datetime.datetime.utcnow().timestamp()
+            ts = datetime.datetime.now(datetime.timezone.utc).timestamp()
 
             async def _check_media_sync_watchdog(device):
                 last_activity = device.get("lastMediaSyncActivity", 0)
@@ -844,7 +844,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                             await syncTime(hass, entry.entry_id)
                         except Exception as e:
                             handleTimeSyncError(e)
-                ts = datetime.datetime.utcnow().timestamp()
+                ts = datetime.datetime.now(datetime.timezone.utc).timestamp()
             else:
                 debugMsg = "Both motion sensor and time sync are disabled."
                 if len(username) == 0 or len(password) == 0:
@@ -917,7 +917,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                                 updateDataForAllControllers[controller]
                             )
                             controllerData["lastUpdate"] = (
-                                datetime.datetime.utcnow().timestamp()
+                                datetime.datetime.now(datetime.timezone.utc).timestamp()
                             )
                             controllerData["reauth_retries"] = 0
                         except Exception as e:
@@ -1323,7 +1323,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                 LOGGER.debug("Running media sync for " + device["name"] + "...")
                 device["runningMediaSync"] = True
                 device["mediaSyncTask"] = asyncio.current_task()
-                device["lastMediaSyncStart"] = datetime.datetime.utcnow().timestamp()
+                device["lastMediaSyncStart"] = datetime.datetime.now(datetime.timezone.utc).timestamp()
                 device["lastMediaSyncActivity"] = device["lastMediaSyncStart"]
                 device["downloadProgress"] = "Starting"
                 try:
@@ -1336,7 +1336,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                     LOGGER.debug("getRecordingsList -2")
                     coldFiles = await getColdFiles(hass, entry.entry_id)
 
-                    ts = datetime.datetime.utcnow().timestamp()
+                    ts = datetime.datetime.now(datetime.timezone.utc).timestamp()
                     for searchResult in recordingsList:
                         for key in searchResult:
                             LOGGER.debug("inside for - 1")
@@ -1406,7 +1406,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                                                     )
                                                     LOGGER.debug("getRecording -2")
                                                     device["lastMediaSyncActivity"] = (
-                                                        datetime.datetime.utcnow().timestamp()
+                                                        datetime.datetime.now(datetime.timezone.utc).timestamp()
                                                     )
                                                 else:
                                                     LOGGER.debug(
@@ -1428,7 +1428,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                                     f"Media sync ignoring {searchResult[key]["date"]}. Media sync: {enableMediaSync}."
                                 )
                     device["lastMediaSyncSuccess"] = (
-                        datetime.datetime.utcnow().timestamp()
+                        datetime.datetime.now(datetime.timezone.utc).timestamp()
                     )
                 except Exception as err:
                     LOGGER.error(err)
