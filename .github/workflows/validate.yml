@@ -41,3 +41,25 @@ jobs:
       # Only real errors: syntax errors, undefined names, broken comparisons
       - run: ruff check custom_components --select E9,F63,F7,F82
       - run: python -m compileall -q custom_components
+
+  # Publishes a release when main carries a manifest version without a tag yet.
+  # No version bump = no release.
+  release:
+    needs: [lint, hacs]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release if the version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 -c "import json;print(json.load(open('custom_components/tapo_control/manifest.json'))['version'])")
+          tag="v${version}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists, nothing to do."
+            exit 0
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$version" --generate-notes
