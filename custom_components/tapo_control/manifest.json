@@ -1,16 +1,10 @@
 {
   "domain": "tapo_control",
   "name": "Tapo: Cameras Control",
-  "documentation": "https://github.com/tommy052201/HomeAssistant-Tapo-Control",
-  "issue_tracker": "https://github.com/tommy052201/HomeAssistant-Tapo-Control/issues",
   "codeowners": [
     "@tommy052201"
   ],
-  "version": "7.4.6",
-  "requirements": [
-    "pytapo==3.4.46",
-    "python-kasa[speedups]>=0.10.2"
-  ],
+  "config_flow": true,
   "dependencies": [
     "ffmpeg",
     "media_source",
@@ -18,8 +12,6 @@
     "stream",
     "network"
   ],
-  "config_flow": true,
-  "iot_class": "local_polling",
   "dhcp": [
     {
       "hostname": "c[0-9][0-9][0-9]*_*"
@@ -37,8 +29,16 @@
       "hostname": "h[0-9][0-9][0-9]*_*"
     }
   ],
+  "documentation": "https://github.com/tommy052201/HomeAssistant-Tapo-Control",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/tommy052201/HomeAssistant-Tapo-Control/issues",
   "loggers": [
     "custom_components.tapo_control",
     "pytapo.media_stream.talk"
-  ]
+  ],
+  "requirements": [
+    "pytapo==3.4.46",
+    "python-kasa[speedups]>=0.10.2"
+  ],
+  "version": "7.4.6"
 }
