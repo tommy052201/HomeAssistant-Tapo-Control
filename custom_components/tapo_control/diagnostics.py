@@ -74,7 +74,7 @@ async def async_get_config_entry_diagnostics(
             else 0,
             "media_sync_running": entryData.get("runningMediaSync"),
             "media_sync_stall_count": entryData.get("mediaSyncStallCount"),
-            "motion_events_available": entryData.get("events") is not None,
+            "motion_events_available": bool(entryData.get("events")),
         }
 
     return {
