@@ -7,6 +7,13 @@
         "native_webrtc": "WebRTC nativo (sperimentale)",
         "mjpeg": "MJPEG (solo video)"
       }
+    },
+    "onvif_transport": {
+      "options": {
+        "auto": "Automatico",
+        "webhooks": "Webhook",
+        "pullpoint": "PullPoint"
+      }
     }
   },
   "config": {
@@ -64,7 +71,6 @@
       "other_options": {
         "data": {
           "enable_motion_sensor": "Abilita sensore di movimento",
-          "enable_webhooks": "Abilita webhook",
           "enable_time_sync": "Sincronizza automaticamente l'ora",
           "enable_sound_detection": "Abilita rilevamento soglia sonora (riavvio necessario)",
           "sound_detection_peak": "[Rilevamento suono] Picco in dB. 0 è molto forte e -100 è basso.",
@@ -76,11 +82,13 @@
           "custom_stream6": "Link stream personalizzato (Teleobiettivo HD)",
           "custom_stream7": "Link stream personalizzato (Teleobiettivo SD)",
           "rtsp_transport": "Meccanismo di trasporto RTSP",
-          "live_view_mode": "Modalità visualizzazione live"
+          "live_view_mode": "Modalità visualizzazione live",
+          "onvif_transport": "Trasporto eventi ONVIF"
         },
         "description": "Ci sei quasi!\nSolo qualche ultima opzione...",
         "data_description": {
-          "live_view_mode": "**Home Assistant (automatico)** è il valore predefinito. Home Assistant sceglie HLS o un provider WebRTC disponibile come go2rtc.\n\n**WebRTC nativo (sperimentale)** usa il player dell'integrazione e supporta l'audio bidirezionale sulle videocamere compatibili. Può usare più CPU.\n\n**MJPEG (solo video)** trasmette frame JPEG per la visualizzazione live. Scegli un'altra modalità per l'audio o per la registrazione di Home Assistant."
+          "live_view_mode": "**Home Assistant (automatico)** è il valore predefinito. Home Assistant sceglie HLS o un provider WebRTC disponibile come go2rtc.\n\n**WebRTC nativo (sperimentale)** usa il player dell'integrazione e supporta l'audio bidirezionale sulle videocamere compatibili. Può usare più CPU.\n\n**MJPEG (solo video)** trasmette frame JPEG per la visualizzazione live. Scegli un'altra modalità per l'audio o per la registrazione di Home Assistant.",
+          "onvif_transport": "Automatico usa i webhook quando la videocamera può raggiungere Home Assistant via HTTP, con PullPoint come alternativa."
         }
       }
     },
@@ -161,7 +169,6 @@
           "username": "Nome utente",
           "password": "Password",
           "enable_motion_sensor": "Abilita sensore di movimento",
-          "enable_webhooks": "Abilita webhook",
           "show_on_map": "Mostra la videocamera sulla mappa",
           "cloud_password": "Password cloud (facoltativa)",
           "extra_arguments": "Argomenti extra per ffmpeg (riavvio necessario)",
@@ -171,12 +178,14 @@
           "custom_stream7": "Link stream personalizzato (Teleobiettivo SD)",
           "rtsp_transport": "Meccanismo di trasporto RTSP",
           "direct_stream_arguments": "Parametri FFmpeg dello stream diretto",
-          "live_view_mode": "Modalità visualizzazione live"
+          "live_view_mode": "Modalità visualizzazione live",
+          "onvif_transport": "Trasporto eventi ONVIF"
         },
         "description": "Modifica le impostazioni della tua videocamera Tapo.",
         "data_description": {
           "direct_stream_arguments": "Override avanzati per stream diretti e snapshot. Una mappa vuota ripristina i valori predefiniti. Imposta -vsync su null per ometterlo. Supportati: -loglevel, -probesize, -analyzeduration, -frames:v, -map-video, -vsync, -c:v, -f. Si applica all'avvio di un nuovo stream; ricarica l'integrazione per fermare gli stream esistenti. Gli snapshot nativi della videocamera non sono influenzati.",
-          "live_view_mode": "**Home Assistant (automatico)** è il valore predefinito. Home Assistant sceglie HLS o un provider WebRTC disponibile come go2rtc.\n\n**WebRTC nativo (sperimentale)** usa il player dell'integrazione e supporta l'audio bidirezionale sulle videocamere compatibili. Può usare più CPU.\n\n**MJPEG (solo video)** trasmette frame JPEG per la visualizzazione live. Scegli un'altra modalità per l'audio o per la registrazione di Home Assistant."
+          "live_view_mode": "**Home Assistant (automatico)** è il valore predefinito. Home Assistant sceglie HLS o un provider WebRTC disponibile come go2rtc.\n\n**WebRTC nativo (sperimentale)** usa il player dell'integrazione e supporta l'audio bidirezionale sulle videocamere compatibili. Può usare più CPU.\n\n**MJPEG (solo video)** trasmette frame JPEG per la visualizzazione live. Scegli un'altra modalità per l'audio o per la registrazione di Home Assistant.",
+          "onvif_transport": "Automatico usa i webhook quando la videocamera può raggiungere Home Assistant via HTTP, con PullPoint come alternativa."
         }
       }
     },
@@ -250,6 +259,53 @@
       },
       "speaker": {
         "name": "Altoparlante"
+      }
+    },
+    "binary_sensor": {
+      "onvif_connection": {
+        "state_attributes": {
+          "transport_mode": {
+            "state": {
+              "auto": "Automatico",
+              "webhooks": "Webhook",
+              "pullpoint": "PullPoint"
+            },
+            "name": "Modalità di trasporto"
+          },
+          "connection_status": {
+            "name": "Stato connessione",
+            "state": {
+              "connecting": "Connessione in corso",
+              "awaiting_response": "In attesa di risposta dalla videocamera",
+              "connected": "Connesso",
+              "disconnected": "Disconnesso"
+            }
+          },
+          "webhook_url_error": {
+            "name": "Problema URL webhook",
+            "state": {
+              "webhook_url_unavailable": "Home Assistant non ha un URL webhook",
+              "webhook_requires_http": "I webhook richiedono un URL HTTP",
+              "webhook_url_not_reachable_from_camera": "L'URL webhook punta a un indirizzo solo locale"
+            }
+          },
+          "advertised_topics": {
+            "name": "Argomenti ONVIF dichiarati"
+          },
+          "fixed_topic_set": {
+            "name": "Insieme di argomenti fisso"
+          },
+          "event_properties_error": {
+            "name": "Errore proprietà eventi"
+          },
+          "event_capabilities": {
+            "name": "Funzionalità eventi ONVIF"
+          },
+          "onvif_device_info": {
+            "name": "Informazioni dispositivo ONVIF"
+          }
+        },
+        "name": "Connessione ONVIF"
       }
     }
   }

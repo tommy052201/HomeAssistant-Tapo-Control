@@ -101,7 +101,6 @@ from .utils import (
     update_listener,
     syncTime,
     getLatestFirmwareVersion,
-    findMedia,
     getRecordings,
     scheduleAll,
     async_update_sync_sensors,
