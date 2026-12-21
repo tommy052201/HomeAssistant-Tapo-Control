@@ -2,6 +2,7 @@ import datetime
 import hashlib
 import asyncio
 
+from homeassistant.helpers import config_validation as cv
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.components.ffmpeg import CONF_EXTRA_ARGUMENTS
 from homeassistant.config_entries import ConfigEntry
@@ -115,6 +116,8 @@ from .migrations.v27_onvif_unique_ids import async_migrate_onvif_unique_ids
 from .migrations.v29_onvif_duplicate_entities import (
     async_detach_duplicate_onvif_entities,
 )
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: dict):

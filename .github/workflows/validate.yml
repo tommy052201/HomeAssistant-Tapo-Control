@@ -13,9 +13,6 @@ permissions:
 jobs:
   hassfest:
     runs-on: ubuntu-latest
-    # The manifest keeps a minimum "homeassistant" version, which hassfest does
-    # not accept for custom integrations: report it without failing the pipeline
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: home-assistant/actions/hassfest@master
